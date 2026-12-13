@@ -85,6 +85,43 @@
                 <span class="hint">يُرجى رفع لقطة شاشة واضحة توضح الكود والمستوى الذي أتممته.</span>
             </div>
 
+<!-- قسم نتيجة اختبار المنصة (العملي) الفصل الدراسي الأول -->
+<div style="background: linear-gradient(180deg, #eff6ff 0%, #f8fafc 100%); border: 2px solid #93c5fd; border-radius: 10px; padding: 15px; margin-top: 18px; margin-bottom: 18px; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.08);">
+    <div style="text-align: center; font-weight: bold; color: #1e3a8a; font-size: 15px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px dashed #bfdbfe;">
+        📝 نتيجة اختبار المنصة (العملي) الفصل الدراسي الأول
+    </div>
+
+    <!-- خيارا النتيجة في بطاقتين متجاورتين -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+        <label style="cursor: pointer; background: #ffffff; border: 1.5px solid #86efac; border-radius: 8px; padding: 10px 8px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: bold; color: #15803d; font-size: 13px; text-align: center; transition: 0.2s;">
+            <input type="radio" name="examStatus" value="تمكن من إنهاء الاختبار" onchange="toggleExamReason()" required style="width: 17px; height: 17px; margin: 0; accent-color: #16a34a;">
+            <span>✅ تمكن من إنهاء الاختبار</span>
+        </label>
+
+        <label style="cursor: pointer; background: #ffffff; border: 1.5px solid #fca5a5; border-radius: 8px; padding: 10px 8px; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: bold; color: #b91c1c; font-size: 13px; text-align: center; transition: 0.2s;">
+            <input type="radio" name="examStatus" value="لم يتمكن من إنهاء الاختبار" onchange="toggleExamReason()" style="width: 17px; height: 17px; margin: 0; accent-color: #dc2626;">
+            <span>❌ لم يتمكن من إنهاء الاختبار</span>
+        </label>
+    </div>
+
+    <!-- حقل السبب (يظهر عند اختيار "لم يتمكن" فقط) -->
+    <div id="examReasonBox" style="display: none; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px; margin-bottom: 12px;">
+        <label style="font-size: 13px; font-weight: bold; color: #b91c1c; display: block; margin-bottom: 6px; text-align: center;">
+            السبب (رسالة الخطأ التي ظهرت):
+        </label>
+        <input type="text" id="examReason" placeholder="اكتب السبب أو رسالة الخطأ بوضوح..." style="border: 1.5px solid #f87171; background: #ffffff; text-align: center;">
+    </div>
+
+    <!-- إرفاق صورة إثبات الاختبار العملي -->
+    <div style="background: #ffffff; border: 1px dashed #60a5fa; border-radius: 8px; padding: 10px;">
+        <label style="font-size: 13px; font-weight: bold; color: #1e40af; display: block; margin-bottom: 6px; text-align: center;">
+            📎 إرفاق صورة الاختبار العملي (إثبات الإنهاء أو رسالة الخطأ):
+        </label>
+        <input type="file" id="examImg" accept="image/*" required style="background: #f8fafc; padding: 6px; border-radius: 6px; width: 100%; box-sizing: border-box;">
+    </div>
+</div>
+
+            
             <button type="submit" id="stu-submit-btn" class="btn-submit">إرسال وحفظ البيانات 🚀</button>
         </form>
 
@@ -209,6 +246,25 @@ function onGradeChange() {
         }
     }
 
+    function toggleExamReason() {
+    const selected = document.querySelector('input[name="examStatus"]:checked');
+    const reasonBox = document.getElementById("examReasonBox");
+    const reasonInput = document.getElementById("examReason");
+    if (!selected || !reasonBox) return;
+
+    if (selected.value === "لم يتمكن من إنهاء الاختبار") {
+        reasonBox.style.display = "block";
+        if (reasonInput) reasonInput.required = true;
+    } else {
+        reasonBox.style.display = "none";
+        if (reasonInput) {
+            reasonInput.required = false;
+            reasonInput.value = "";
+        }
+    }
+}
+
+
 // 4. إرسال وحفظ بيانات الطالب والصورة
 async function submitStudentSelf(e) {
 e.preventDefault();
@@ -238,17 +294,49 @@ reader.onload = () => resolve(reader.result);
 reader.readAsDataURL(imgFile);
 });
 }
-const payload = {
-action: "saveStudent",
-school: school,
-code: code,
-name: name,
-phone: phone,
-level: level,
-maxLevels: cfg.maxLevels,
-image: base64Img
-};
-try {
+
+    const examStatusEl = document.querySelector('input[name="examStatus"]:checked');
+    const examStatus = examStatusEl ? examStatusEl.value : "";
+    const examReason = (document.getElementById("examReason").value || "").trim();
+
+    let examBase64Img = "";
+    const examFile = document.getElementById("examImg").files[0];
+    if (examFile) {
+        examBase64Img = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement("canvas");
+                    const maxW = 800;
+                    const scale = Math.min(1, maxW / img.width);
+                    canvas.width = img.width * scale;
+                    canvas.height = img.height * scale;
+                    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+                    resolve(canvas.toDataURL("image/jpeg", 0.7));
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(examFile);
+        });
+    }
+
+    const payload = {
+        action: "saveStudent",
+        school: school,
+        code: code,
+        name: name,
+        phone: phone,
+        level: level,
+        maxLevels: cfg.maxLevels,
+        image: base64Img,
+        examStatus: examStatus,
+        examReason: examReason,
+        examImage: examBase64Img
+    };
+
+
+    try {
 await fetch(cfg.sheetUrl, {
 method: "POST",
 mode: "no-cors",

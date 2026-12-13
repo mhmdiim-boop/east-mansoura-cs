@@ -194,6 +194,8 @@
     <button class="tab-btn" onclick="switchTab('g2_finance', this)">ثانية ثانوي (الثقافة المالية)</button>
     <button class="tab-btn" onclick="switchTab('g2_bac', this)">ثانية ثانوي بكالوريا (كيريو)</button>
     <button id="reports-tab-btn" class="tab-btn" onclick="openReportsTab(this)" style="display:none; border-right: 1px solid rgba(255,255,255,0.2);">📊 تقارير جميع المدارس</button>
+    <button type="button" class="tab-btn" style="background:#0d9488; color:#fff;" onclick="openExamReportPage()">📝 تقارير الاختبار العملي</button>
+
 </div>
 
         <!-- الواجهة الديناميكية الموحدة -->
@@ -1420,6 +1422,19 @@ function openReportsTab(btnElement) {
             link.click();
         }
 
+function openExamReportPage() {
+    const loggedUser = (sessionStorage.getItem("loggedSchool") || activeSchool || "").trim();
+    const isSupervisor = isAdmin || (loggedUser === "توجيه الحاسب الآلي");
+    
+    // تحديد المدرسة المختارة في قائمة التوجيه (إن وجدت) أو مدرسة المستخدم
+    const currentSelected = isSupervisor 
+        ? (document.getElementById("adminSchoolSel")?.value || "ALL") 
+        : loggedUser;
+
+    const url = "exam_report.html?role=" + (isSupervisor ? "admin" : "school") + 
+                "&school=" + encodeURIComponent(currentSelected);
+    window.open(url, "_blank");
+}
 
     </script>
 </body>
