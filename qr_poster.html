@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوستر بوابة المتابعة الموحدة - إدارة شرق المنصورة التعليمية</title>
+    <style>
+        @page { size: A4 portrait; margin: 12mm; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #e2e8f0; margin: 0; padding: 20px; color: #1e293b; }
+        .print-controls { max-width: 210mm; margin: 0 auto 15px auto; text-align: center; }
+        .print-btn { background: #1e3a8a; color: #fff; border: none; padding: 12px 28px; font-size: 16px; font-weight: bold; border-radius: 8px; cursor: pointer; }
+        .poster-page { width: 210mm; min-height: 273mm; margin: 0 auto; background: #fff; border: 3px solid #1e3a8a; border-radius: 16px; padding: 22px 26px; display: flex; flex-direction: column; justify-content: space-between; }
+        .poster-header { background: linear-gradient(135deg, #1e3a8a, #0284c7); color: #fff; border-radius: 12px; padding: 20px; text-align: center; }
+        .poster-header .ministry { font-size: 15px; margin-bottom: 6px; font-weight: 600; }
+        .poster-header h1 { margin: 0 0 8px 0; font-size: 26px; }
+        .poster-header p { margin: 0; font-size: 15px; background: rgba(255,255,255,0.16); display: inline-block; padding: 5px 16px; border-radius: 20px; }
+        .qr-sections { display: flex; flex-direction: column; gap: 20px; margin: 18px 0; }
+        .qr-card { border: 2px solid #cbd5e1; border-radius: 14px; padding: 18px 22px; display: flex; align-items: center; justify-content: space-between; gap: 20px; background: #f8fafc; }
+        .qr-card.student-card { border-color: #16a34a; background: linear-gradient(90deg, #f0fdf4, #fff); }
+        .qr-card.school-card { border-color: #0284c7; background: linear-gradient(90deg, #eff6ff, #fff); }
+        .qr-info { flex: 1; }
+        .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: bold; color: #fff; margin-bottom: 8px; }
+        .student-card .badge { background: #16a34a; }
+        .school-card .badge { background: #0284c7; }
+        .qr-info h2 { margin: 0 0 8px 0; font-size: 21px; color: #0f172a; }
+        .qr-info ul { margin: 0 0 10px 0; padding-right: 18px; font-size: 14px; color: #334155; line-height: 1.65; }
+        .url-box { background: #fff; border: 1px dashed #94a3b8; padding: 6px 10px; border-radius: 6px; font-family: Consolas, monospace; font-size: 12px; color: #1e3a8a; direction: ltr; text-align: left; word-break: break-all; }
+        .qr-box { text-align: center; background: #fff; padding: 12px; border-radius: 12px; border: 2px solid #e2e8f0; min-width: 175px; }
+        .qr-box span { display: block; margin-top: 8px; font-size: 12px; font-weight: bold; color: #475569; }
+        .poster-footer { border-top: 2px solid #e2e8f0; padding-top: 12px; display: flex; justify-content: space-between; font-size: 13px; color: #475569; font-weight: bold; }
+        @media print {
+            body { background: #fff; padding: 0; }
+            .print-controls { display: none !important; }
+            .poster-page { box-shadow: none; margin: 0; width: 100%; min-height: auto; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+    <div class="print-controls">
+        <button class="print-btn" onclick="window.print()">🖨️ طباعة البوستر أو حفظه كملف PDF</button>
+    </div>
+
+    <div class="poster-page">
+        <div class="poster-header">
+            <div class="ministry">مديرية التربية والتعليم بالدقهلية — إدارة شرق المنصورة التعليمية</div>
+            <h1>بوابة المتابعة الموحدة لمنصات التعليم</h1>
+            <p>توجيه الحاسب الآلي — الصف الأول والثاني الثانوي</p>
+        </div>
+
+        <div class="qr-sections">
+            <div class="qr-card student-card">
+                <div class="qr-info">
+                    <span class="badge">خاص بالطلاب والطالبات</span>
+                    <h2>🎓 استمارة تسجيل وتحديث إنجاز الطلاب</h2>
+                    <ul>
+                        <li>امسح الرمز بكاميرا الهاتف لفتح استمارة التسجيل مباشرة.</li>
+                        <li>أدخل كود الطالب، واختر المدرسة والمستوى الذي وصلت إليه.</li>
+                        <li>أرفق صورة شاشة الإنجاز ونتيجة الاختبار العملي ثم اضغط إرسال.</li>
+                    </ul>
+                    <div class="url-box" id="student-url-text"></div>
+                </div>
+                <div class="qr-box">
+                    <div id="qr-student"></div>
+                    <span>امسح الرمز للتسجيل</span>
+                </div>
+            </div>
+
+            <div class="qr-card school-card">
+                <div class="qr-info">
+                    <span class="badge">خاص بإدارات المدارس والمعلمين والتوجيه</span>
+                    <h2>🏫 بوابة المتابعة الموحدة والتقارير</h2>
+                    <ul>
+                        <li>متابعة نسب إنجاز الطلاب في البرمجة (كيريو) والثقافة المالية.</li>
+                        <li>عرض إحصائيات المدرسة، أوائل المستويات، وتقارير الاختبار العملي.</li>
+                        <li>الدخول باسم المدرسة وكلمة المرور المعتمدة لدى معلم المادة.</li>
+                    </ul>
+                    <div class="url-box" id="school-url-text"></div>
+                </div>
+                <div class="qr-box">
+                    <div id="qr-school"></div>
+                    <span>امسح الرمز للمتابعة</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="poster-footer">
+            <span>توجيه الحاسب الآلي — إدارة شرق المنصورة التعليمية</span>
+            <span>تصميم وبرمجة: أ/ محمد إبراهيم</span>
+        </div>
+    </div>
+
+    <script>
+        function renderQR(containerId, text, sizePx) {
+            const EXP = new Uint8Array(256), LOG = new Uint8Array(256);
+            let x = 1;
+            for (let i = 0; i < 255; i++) { EXP[i] = x; LOG[x] = i; x = (x << 1) ^ (x & 128 ? 0x11d : 0); }
+            const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : EXP[(LOG[a] + LOG[b]) % 255];
+            function polyMul(p1, p2) {
+                const res = new Uint8Array(p1.length + p2.length - 1);
+                for (let i = 0; i < p1.length; i++)
+                    for (let j = 0; j < p2.length; j++) res[i + j] ^= gfMul(p1[i], p2[j]);
+                return res;
+            }
+            function getEC(data, ecLen) {
+                let gen = new Uint8Array([1]);
+                for (let i = 0; i < ecLen; i++) gen = polyMul(gen, new Uint8Array([1, EXP[i]]));
+                const msg = new Uint8Array(data.length + ecLen);
+                msg.set(data);
+                for (let i = 0; i < data.length; i++) {
+                    const coef = msg[i];
+                    if (coef !== 0) for (let j = 0; j < gen.length; j++) msg[i + j] ^= gfMul(gen[j], coef);
+                }
+                return msg.slice(data.length);
+            }
+
+            const bytes = new TextEncoder().encode(text);
+            const size = 33, dataCap = 80, ecLen = 20, bits = [];
+            const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+            pushBits(4, 4); pushBits(bytes.length, 8);
+            for (let i = 0; i < bytes.length; i++) pushBits(bytes[i], 8);
+            pushBits(0, Math.min(4, dataCap * 8 - bits.length));
+            while (bits.length % 8 !== 0) bits.push(0);
+
+            const dataCW = new Uint8Array(dataCap);
+            for (let i = 0; i < bits.length / 8; i++) {
+                let v = 0;
+                for (let b = 0; b < 8; b++) v = (v << 1) | bits[i * 8 + b];
+                dataCW[i] = v;
+            }
+            const pads = [0xec, 0x11];
+            for (let i = bits.length / 8, p = 0; i < dataCap; i++, p ^= 1) dataCW[i] = pads[p];
+            const ecCW = getEC(dataCW, ecLen);
+            const allCW = new Uint8Array(dataCap + ecLen);
+            allCW.set(dataCW); allCW.set(ecCW, dataCap);
+
+            const grid = Array.from({ length: size }, () => new Int8Array(size).fill(-1));
+            const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+            const setMod = (r, c, val, func = true) => { grid[r][c] = val; if (func) isFunc[r][c] = 1; };
+
+            function placeFinder(r0, c0) {
+                for (let r = -1; r <= 7; r++) {
+                    for (let c = -1; c <= 7; c++) {
+                        const rr = r0 + r, cc = c0 + c;
+                        if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+                        const on = (r >= 0 && r <= 6 && (c === 0 || c === 6)) ||
+                                   (c >= 0 && c <= 6 && (r === 0 || r === 6)) ||
+                                   (r >= 2 && r <= 4 && c >= 2 && c <= 4);
+                        setMod(rr, cc, on ? 1 : 0);
+                    }
+                }
+            }
+            placeFinder(0, 0); placeFinder(0, size - 7); placeFinder(size - 7, 0);
+            for (let r = -2; r <= 2; r++)
+                for (let c = -2; c <= 2; c++)
+                    setMod(26 + r, 26 + c, Math.max(Math.abs(r), Math.abs(c)) !== 1 ? 1 : 0);
+            for (let i = 8; i < size - 8; i++) { setMod(6, i, i % 2 === 0 ? 1 : 0); setMod(i, 6, i % 2 === 0 ? 1 : 0); }
+            setMod(size - 8, 8, 1);
+
+            const fmt = 0x77c4;
+            for (let i = 0; i <= 5; i++) setMod(8, i, (fmt >> (14 - i)) & 1);
+            setMod(8, 7, (fmt >> 8) & 1); setMod(8, 8, (fmt >> 7) & 1); setMod(7, 8, (fmt >> 6) & 1);
+            for (let i = 0; i <= 5; i++) setMod(5 - i, 8, (fmt >> i) & 1);
+            for (let i = 0; i <= 6; i++) setMod(size - 1 - i, 8, (fmt >> (14 - i)) & 1);
+            for (let i = 0; i <= 7; i++) setMod(8, size - 8 + i, (fmt >> (7 - i)) & 1);
+
+            let bitIdx = 0, up = true;
+            for (let col = size - 1; col >= 1; col -= 2) {
+                if (col === 6) col--;
+                for (let step = 0; step < size; step++) {
+                    const r = up ? (size - 1 - step) : step;
+                    for (let dx = 0; dx < 2; dx++) {
+                        const c = col - dx;
+                        if (!isFunc[r][c]) {
+                            const cwIdx = bitIdx >> 3;
+                            const b = cwIdx < allCW.length ? ((allCW[cwIdx] >> (7 - (bitIdx & 7))) & 1) : 0;
+                            grid[r][c] = b ^ (((r + c) % 2 === 0) ? 1 : 0);
+                            bitIdx++;
+                        }
+                    }
+                }
+                up = !up;
+            }
+
+            const q = 2, total = size + q * 2;
+            const canvas = document.createElement("canvas");
+            canvas.width = sizePx;
+            canvas.height = sizePx;
+            canvas.style.display = "block";
+            canvas.style.margin = "0 auto";
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, sizePx, sizePx);
+
+            const cell = sizePx / total;
+            ctx.fillStyle = "#0f172a";
+            for (let r = 0; r < size; r++) {
+                for (let c = 0; c < size; c++) {
+                    if (grid[r][c] === 1) {
+                        ctx.fillRect(Math.floor((c + q) * cell), Math.floor((r + q) * cell), Math.ceil(cell), Math.ceil(cell));
+                    }
+                }
+            }
+            const container = document.getElementById(containerId);
+            container.innerHTML = "";
+            container.appendChild(canvas);
+        }
+
+        const schoolUrl = "https://mhmdiim-boop.github.io/east-mansoura-cs/";
+        const studentUrl = schoolUrl + "student.html";
+
+        document.getElementById("student-url-text").innerText = studentUrl;
+        document.getElementById("school-url-text").innerText = schoolUrl;
+
+        renderQR("qr-student", studentUrl, 155);
+        renderQR("qr-school", schoolUrl, 155);
+    </script>
+</body>
+</html>
