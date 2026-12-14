@@ -199,95 +199,179 @@ async function loadAdminSchools() {
         }
     }
 
-    function renderExamReport() {
-        const selectedSchool = document.getElementById("schoolSel").value;
-        const selectedStatus = document.getElementById("statusSel").value;
-        const query = document.getElementById("searchInput").value.trim().toLowerCase();
+function renderExamReport() {
+    const selectedSchool = document.getElementById("schoolSel").value;
+    const selectedStatus = document.getElementById("statusSel").value;
+    const query = document.getElementById("searchInput").value.trim().toLowerCase();
+    const thead = document.querySelector(".table-wrap thead");
+    const tbody = document.getElementById("exam-tbody");
 
-        const schoolStudents = allStudentsData.filter(st => {
-            const s = (st.school || st.s || "").toString().trim();
-            return selectedSchool === "ALL" || s === selectedSchool;
+    // تصفية الطلاب لحساب البطاقات الإحصائية الخمس في الأعلى
+    const schoolStudents = allStudentsData.filter(st => {
+        const s = (st.school || st.s || "").toString().trim();
+        return selectedSchool === "ALL" || s === selectedSchool;
+    });
+
+    let okCount = 0, failCount = 0, noneCount = 0;
+    schoolStudents.forEach(st => {
+        const status = (st.examStatus || "").toString().trim();
+        if (status === "تمكن من إنهاء الاختبار") okCount++;
+        else if (status === "لم يتمكن من إنهاء الاختبار") failCount++;
+        else noneCount++;
+    });
+
+    const total = schoolStudents.length;
+    const pct = total > 0 ? Math.round((okCount / total) * 100) : 0;
+
+    document.getElementById("st-total").innerText = total;
+    document.getElementById("st-ok").innerText = okCount;
+    document.getElementById("st-fail").innerText = failCount;
+    document.getElementById("st-none").innerText = noneCount;
+    document.getElementById("st-pct").innerText = pct + "%";
+
+    // =========================================================================
+    // الحالة الأولى: اختيار "جميع مدارس الإدارة" -> عرض جدول إحصائي بأسماء المدارس
+    // =========================================================================
+    if (selectedSchool === "ALL") {
+        document.getElementById("report-title").innerText = 
+            "إحصائية الاختبار العملي لجميع مدارس الإدارة (" + adminSchoolsList.length + " مدرسة) - مرتبة حسب نسبة التمكن";
+
+        thead.innerHTML = `
+            <tr>
+                <th style="width:45px;">م</th>
+                <th>اسم المدرسة</th>
+                <th>إجمالي الطلاب المسجلين</th>
+                <th style="background:#15803d;">✅ تمكنوا من الاختبار</th>
+                <th style="background:#b91c1c;">❌ لم يتمكنوا (مشكلات)</th>
+                <th style="background:#475569;">⏳ لم يسجلوا النتيجة</th>
+                <th>نسبة التمكن</th>
+            </tr>
+        `;
+
+        const schoolsToList = adminSchoolsList.length > 0 
+            ? adminSchoolsList 
+            : Array.from(new Set(allStudentsData.map(st => (st.school || st.s || "").toString().trim()).filter(Boolean)));
+
+        // 1. حساب الإحصائيات لكل مدرسة أولاً
+        const schoolsStats = schoolsToList
+            .filter(sch => !query || sch.toLowerCase().includes(query))
+            .map(sch => {
+                const stList = allStudentsData.filter(st => (st.school || st.s || "").toString().trim() === sch);
+                let sOk = 0, sFail = 0, sNone = 0;
+                stList.forEach(st => {
+                    const status = (st.examStatus || "").toString().trim();
+                    if (status === "تمكن من إنهاء الاختبار") sOk++;
+                    else if (status === "لم يتمكن من إنهاء الاختبار") sFail++;
+                    else sNone++;
+                });
+
+                const sTotal = stList.length;
+                const sPct = sTotal > 0 ? Math.round((sOk / sTotal) * 100) : 0;
+                return { sch, sTotal, sOk, sFail, sNone, sPct };
+            });
+
+        // 2. ترتيب المدارس تنازلياً من الأعلى نسبة إلى الأدنى (وعند التساوي حسب الأعلى عدداً)
+        schoolsStats.sort((a, b) => {
+            if (b.sPct !== a.sPct) return b.sPct - a.sPct;
+            return b.sOk - a.sOk;
         });
 
-        let okCount = 0, failCount = 0, noneCount = 0;
-        schoolStudents.forEach(st => {
-            const status = (st.examStatus || "").toString().trim();
-            if (status === "تمكن من إنهاء الاختبار") okCount++;
-            else if (status === "لم يتمكن من إنهاء الاختبار") failCount++;
-            else noneCount++;
-        });
-
-        const total = schoolStudents.length;
-        const pct = total > 0 ? Math.round((okCount / total) * 100) : 0;
-
-        document.getElementById("st-total").innerText = total;
-        document.getElementById("st-ok").innerText = okCount;
-        document.getElementById("st-fail").innerText = failCount;
-        document.getElementById("st-none").innerText = noneCount;
-        document.getElementById("st-pct").innerText = pct + "%";
-
-        document.getElementById("report-title").innerText =
-            (selectedSchool === "ALL" ? "جميع مدارس الإدارة" : selectedSchool) + " (" + total + " طالب)";
-
-        const filtered = schoolStudents.filter(st => {
-            const status = (st.examStatus || "").toString().trim();
-            if (selectedStatus === "OK" && status !== "تمكن من إنهاء الاختبار") return false;
-            if (selectedStatus === "FAIL" && status !== "لم يتمكن من إنهاء الاختبار") return false;
-            if (selectedStatus === "NONE" && status !== "") return false;
-
-            if (query) {
-                const name = (st.name || st.n || "").toLowerCase();
-                const code = (st.code || st.c || "").toString().toLowerCase();
-                const reason = (st.examReason || "").toLowerCase();
-                if (!name.includes(query) && !code.includes(query) && !reason.includes(query)) return false;
-            }
-            return true;
-        });
-
-        const tbody = document.getElementById("exam-tbody");
+        // 3. بناء صفوف الجدول بعد الترتيب
         let rowsHtml = "";
-
-        filtered.forEach((st, idx) => {
-            const name = st.name || st.n || "-";
-            const school = st.school || st.s || "-";
-            const code = st.code || st.c || "-";
-            const rawPh = (st.phone || st.ph || "").toString().trim();
-            const status = (st.examStatus || "").toString().trim();
-            const reason = (st.examReason || "").toString().trim() || "-";
-            const examImg = (st.examImage || "").toString().trim();
-
-            let statusBadge = '<span class="badge-none">لم يُسجل</span>';
-            if (status === "تمكن من إنهاء الاختبار") statusBadge = '<span class="badge-ok">✅ تمكن</span>';
-            else if (status === "لم يتمكن من إنهاء الاختبار") statusBadge = '<span class="badge-fail">❌ لم يتمكن</span>';
-
-            const imgBtn = examImg
-                ? `<a href="${examImg}" target="_blank" style="background:#0284c7; color:#fff; padding:4px 10px; border-radius:5px; text-decoration:none; font-size:12px; font-weight:bold;">عرض الصورة 🖼️</a>`
-                : '-';
-
-            let waBtn = '-';
-            if (rawPh) {
-                let cleanPh = rawPh.replace(/\D/g, '');
-                if (cleanPh.startsWith('0')) cleanPh = '2' + cleanPh;
-                else if (cleanPh.length === 10 && cleanPh.startsWith('1')) cleanPh = '20' + cleanPh;
-                const displayPh = (rawPh.length === 10 && rawPh.startsWith('1')) ? '0' + rawPh : rawPh;
-                const msg = "السلام عليكم، تحية طيبة من توجيه الحاسب الآلي بإدارة شرق المنصورة التعليمية.\nالطالب/ة: " + name + "\nبخصوص نتيجة اختبار المنصة العملي (" + status + ").";
-                waBtn = '<a href="https://wa.me/' + cleanPh + '?text=' + encodeURIComponent(msg) + '" target="_blank" style="background:#25D366; color:#fff; padding:3px 8px; border-radius:4px; text-decoration:none; font-size:12px; font-weight:bold;">' + displayPh + ' 💬</a>';
-            }
+        schoolsStats.forEach((item, idx) => {
+            const badgeColor = item.sPct >= 75 ? "#16a34a" : (item.sPct >= 40 ? "#d97706" : "#dc2626");
 
             rowsHtml += `<tr>
                 <td style="font-weight:bold; color:#1e3a8a;">${idx + 1}</td>
-                <td style="font-weight:bold;">${name}</td>
-                <td style="font-size:12px; color:#334155;">${school}</td>
-                <td>${code}</td>
-                <td>${waBtn}</td>
-                <td>${statusBadge}</td>
-                <td style="color:#b91c1c; font-weight:bold;">${reason}</td>
-                <td>${imgBtn}</td>
+                <td style="text-align:right; font-weight:bold; color:#0f172a;">${item.sch}</td>
+                <td style="font-weight:bold; font-size:14px;">${item.sTotal}</td>
+                <td style="color:#15803d; font-weight:bold; font-size:14px;">${item.sOk}</td>
+                <td style="color:#b91c1c; font-weight:bold; font-size:14px;">${item.sFail}</td>
+                <td style="color:#64748b; font-weight:bold;">${item.sNone}</td>
+                <td><span style="background:${badgeColor}; color:#fff; padding:4px 10px; border-radius:12px; font-size:12px; font-weight:bold;">${item.sPct}%</span></td>
             </tr>`;
         });
 
-        tbody.innerHTML = rowsHtml || '<tr><td colspan="8" style="padding:20px; color:#64748b;">لا توجد سجلات مطابقة للبحث.</td></tr>';
+        tbody.innerHTML = rowsHtml || '<tr><td colspan="7" style="padding:20px; color:#64748b;">لا توجد مدارس مطابقة للبحث.</td></tr>';
+        return;
     }
+
+    // =========================================================================
+    // الحالة الثانية: اختيار مدرسة محددة -> عرض أسماء الطلاب وتفاصيلهم كما هي
+    // =========================================================================
+    document.getElementById("report-title").innerText = selectedSchool + " (" + total + " طالب)";
+
+    // إعادة عناوين الجدول الأصلية الخاصة بالطلاب
+    thead.innerHTML = `
+        <tr>
+            <th style="width:40px;">م</th>
+            <th>اسم الطالب</th>
+            <th>المدرسة</th>
+            <th>الكود</th>
+            <th>التواصل</th>
+            <th>نتيجة الاختبار العملي</th>
+            <th>السبب / رسالة الخطأ</th>
+            <th>صورة الاختبار</th>
+        </tr>
+    `;
+
+    const filtered = schoolStudents.filter(st => {
+        const status = (st.examStatus || "").toString().trim();
+        if (selectedStatus === "OK" && status !== "تمكن من إنهاء الاختبار") return false;
+        if (selectedStatus === "FAIL" && status !== "لم يتمكن من إنهاء الاختبار") return false;
+        if (selectedStatus === "NONE" && status !== "") return false;
+
+        if (query) {
+            const name = (st.name || st.n || "").toLowerCase();
+            const code = (st.code || st.c || "").toString().toLowerCase();
+            const reason = (st.examReason || "").toLowerCase();
+            if (!name.includes(query) && !code.includes(query) && !reason.includes(query)) return false;
+        }
+        return true;
+    });
+
+    let rowsHtml = "";
+    filtered.forEach((st, idx) => {
+        const name = st.name || st.n || "-";
+        const school = st.school || st.s || "-";
+        const code = st.code || st.c || "-";
+        const rawPh = (st.phone || st.ph || "").toString().trim();
+        const status = (st.examStatus || "").toString().trim();
+        const reason = (st.examReason || "").toString().trim() || "-";
+        const examImg = (st.examImage || "").toString().trim();
+
+        let statusBadge = '<span class="badge-none">لم يُسجل</span>';
+        if (status === "تمكن من إنهاء الاختبار") statusBadge = '<span class="badge-ok">✅ تمكن</span>';
+        else if (status === "لم يتمكن من إنهاء الاختبار") statusBadge = '<span class="badge-fail">❌ لم يتمكن</span>';
+
+        const imgBtn = examImg
+            ? '<a href="' + examImg + '" target="_blank" style="background:#0284c7; color:#fff; padding:4px 10px; border-radius:5px; text-decoration:none; font-size:12px; font-weight:bold;">عرض الصورة 🖼️</a>'
+            : '-';
+
+        let waBtn = '-';
+        if (rawPh) {
+            let cleanPh = rawPh.replace(/\D/g, '');
+            if (cleanPh.startsWith('0')) cleanPh = '2' + cleanPh;
+            else if (cleanPh.length === 10 && cleanPh.startsWith('1')) cleanPh = '20' + cleanPh;
+            const displayPh = (rawPh.length === 10 && rawPh.startsWith('1')) ? '0' + rawPh : rawPh;
+            const msg = "السلام عليكم، تحية طيبة من توجيه الحاسب الآلي بإدارة شرق المنصورة التعليمية.\nالطالب/ة: " + name + "\nبخصوص نتيجة اختبار المنصة العملي (" + (status || "غير مسجل") + ").";
+            waBtn = '<a href="https://wa.me/' + cleanPh + '?text=' + encodeURIComponent(msg) + '" target="_blank" style="background:#25D366; color:#fff; padding:3px 8px; border-radius:4px; text-decoration:none; font-size:12px; font-weight:bold;">' + displayPh + ' 💬</a>';
+        }
+
+        rowsHtml += `<tr>
+            <td style="font-weight:bold; color:#1e3a8a;">${idx + 1}</td>
+            <td style="font-weight:bold;">${name}</td>
+            <td style="font-size:12px; color:#334155;">${school}</td>
+            <td>${code}</td>
+            <td>${waBtn}</td>
+            <td>${statusBadge}</td>
+            <td style="color:#b91c1c; font-weight:bold;">${reason}</td>
+            <td>${imgBtn}</td>
+        </tr>`;
+    });
+
+    tbody.innerHTML = rowsHtml || '<tr><td colspan="8" style="padding:20px; color:#64748b;">لا توجد سجلات مطابقة للبحث.</td></tr>';
+}
 
     window.onload = async function() {
         await loadAdminSchools();
